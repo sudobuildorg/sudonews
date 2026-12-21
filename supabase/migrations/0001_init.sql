@@ -212,6 +212,21 @@ create policy "public read approved comments" on public.comments
 
 -- No anon/authenticated policies on subscribers: only the service role can read/write them.
 
+-- Table/function privileges for the API roles. New Supabase projects do not
+-- always apply default privileges to tables created from the SQL editor, so
+-- grant them explicitly. RLS above still narrows what anon/authenticated see.
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant all on all functions in schema public to service_role;
+grant select on
+  public.settings, public.profiles, public.categories, public.articles,
+  public.pages, public.media, public.comments
+  to anon, authenticated;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant all on functions to service_role;
+
 -- ----------------------------------------------------------------------------
 -- 10. Storage bucket for image uploads (public read, admin writes via server)
 -- ----------------------------------------------------------------------------
