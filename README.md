@@ -14,7 +14,7 @@ It includes a complete public news site, a password-protected newsroom admin, SE
 - Article pages with reading progress, share bar, author box, related stories, comments and in-article ad slots
 - Sections, tags, author pages, latest archive, search, pagination
 - Static trust pages (`/about`, `/privacy-policy`, `/cookie-policy`, `/terms`, `/editorial-policy`, `/advertise`, `/contact`) managed from the admin
-- Breaking news ticker, light/dark theme, US / Europe / Global edition switcher, newsletter signup
+- Breaking news ticker, light/dark theme, single Global edition (ad slots use the global unit IDs), newsletter signup
 - SEO: per-page metadata, Open Graph, Twitter cards, JSON-LD (`NewsArticle`, `BreadcrumbList`, `NewsMediaOrganization`, `WebSite`), `sitemap.xml`, Google News `news-sitemap.xml` (last 48h), `robots.txt`, `rss.xml`, `ads.txt`
 
 **Admin (`/admin`)**
@@ -29,7 +29,7 @@ It includes a complete public news site, a password-protected newsroom admin, SE
 
 **Region-aware advertising**
 
-- Visitor → edition resolution: `tp_edition` cookie → Vercel geo header (`x-vercel-ip-country`) → `Accept-Language` → global fallback
+- Single Global edition (`EDITION = 'row'` in `lib/site.ts`). US / Europe auto-detection (cookie → Vercel geo header → `Accept-Language`) can be re-enabled there and in `components/EditionSwitcher.tsx`
 - Each of 10 slots resolves a unit ID as **region-specific → global fallback → labelled placeholder**
 - Placeholder boxes reserve the exact height of the live unit, protecting CLS
 - **Consent:** EU/EEA/UK/CH visitors (or everyone, configurable) see a cookie banner on first visit; Google Consent Mode v2 defaults are set to *denied* before any Google script loads; ad code is only activated after “Accept all”

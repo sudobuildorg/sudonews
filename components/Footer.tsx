@@ -74,8 +74,6 @@ export default async function Footer() {
           <div>
             <div className="footer-title">Editions</div>
             <ul className="footer-list">
-              <li><a href="/api/edition?to=us&next=%2F">United States</a></li>
-              <li><a href="/api/edition?to=eu&next=%2F">Europe</a></li>
               <li><a href="/api/edition?to=row&next=%2F">Global</a></li>
             </ul>
             <div className="footer-title" style={{ marginTop: 18 }}>Contact</div>

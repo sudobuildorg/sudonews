@@ -5,8 +5,6 @@ import { cn } from '@/lib/utils';
 import type { Region } from '@/lib/types';
 
 const OPTIONS: Array<{ value: Region; label: string; title: string }> = [
-  { value: 'us', label: 'US', title: 'United States edition' },
-  { value: 'eu', label: 'Europe', title: 'Europe edition' },
   { value: 'row', label: 'Global', title: 'Global edition' },
 ];
 

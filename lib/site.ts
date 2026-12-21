@@ -1,6 +1,6 @@
 import { cache } from 'react';
-import { cookies, headers } from 'next/headers';
-import { adsConfigFromSettings, adsDecision, mapCountryToRegion, regionFromLanguage, shouldShowConsentBanner, type ConsentState, type AdsConfig, type AdsDecision } from './ads';
+import { cookies } from 'next/headers';
+import { adsConfigFromSettings, adsDecision, shouldShowConsentBanner, type ConsentState, type AdsConfig, type AdsDecision } from './ads';
 import { getSettings } from './data';
 import { regionInfo } from './regions';
 import type { Region, RegionInfo, SiteSettings } from './types';
@@ -8,19 +8,12 @@ import type { Region, RegionInfo, SiteSettings } from './types';
 export const EDITION_COOKIE = 'tp_edition';
 export const CONSENT_COOKIE = 'tp_consent';
 
-export const getRegion = cache(async (): Promise<RegionInfo> => {
-  const store = await cookies();
-  const override = store.get(EDITION_COOKIE)?.value as Region | undefined;
-  if (override === 'us' || override === 'eu' || override === 'row') return regionInfo(override);
+// Sudonews publishes a single Global edition. To bring back US / Europe
+// auto-detection and the switcher, restore the cookie → geo → Accept-Language
+// logic here and re-add the options in components/EditionSwitcher.tsx.
+export const EDITION: Region = 'row';
 
-  const h = await headers();
-  const geo = h.get('x-vercel-ip-country') || h.get('cf-ipcountry') || h.get('x-country-code');
-  const fromGeo = mapCountryToRegion(geo);
-  if (fromGeo) return regionInfo(fromGeo);
-
-  const fromLanguage = regionFromLanguage(h.get('accept-language'));
-  return regionInfo(fromLanguage || 'row');
-});
+export const getRegion = cache(async (): Promise<RegionInfo> => regionInfo(EDITION));
 
 export const getConsent = cache(async (): Promise<ConsentState> => {
   const store = await cookies();
