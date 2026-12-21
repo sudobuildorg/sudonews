@@ -1,0 +1,103 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import AdSlot from '@/components/AdSlot';
+import ArticleFeed from '@/components/ArticleFeed';
+import Pagination from '@/components/Pagination';
+import SearchBox from '@/components/SearchBox';
+import { getArticles, getPopular, getTags } from '@/lib/data';
+import { tagSlug, truncate } from '@/lib/utils';
+
+const PAGE_SIZE = 10;
+
+interface Props {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const q = ((await searchParams).q || '').trim();
+  return {
+    title: q ? `Search: ${truncate(q, 50)}` : 'Search',
+    description: q ? `Search results for “${q}” on Sudonews.` : 'Search Sudonews for tech news, AI, security, startups and policy.',
+    alternates: { canonical: q ? `/search?q=${encodeURIComponent(q)}` : '/search' },
+    robots: { index: false, follow: true },
+  };
+}
+
+export default async function SearchPage({ searchParams }: Props) {
+  const { q: rawQ, page: pageParam } = await searchParams;
+  const q = String(rawQ || '').trim().slice(0, 80);
+  const page = Math.max(1, parseInt(pageParam || '1', 10) || 1);
+
+  const searching = q.length >= 2;
+  const [{ items, total }, popular, tags] = await Promise.all([
+    searching ? getArticles({ search: q, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }) : Promise.resolve({ items: [], total: 0 }),
+    getPopular(5),
+    getTags(14),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <div className="container">
+      <header className="page-head">
+        <span className="kicker">Search</span>
+        <h1 style={{ marginTop: 10 }}>{searching ? `Results for “${q}”` : 'Search Sudonews'}</h1>
+        <div style={{ marginTop: 16, maxWidth: 520 }}>
+          <SearchBox defaultValue={q} autoFocus />
+        </div>
+        {searching && (
+          <div className="meta" style={{ marginTop: 12 }}>
+            <span>{total} {total === 1 ? 'story' : 'stories'} found</span>
+          </div>
+        )}
+      </header>
+
+      <div className="home-layout">
+        <div>
+          {searching ? (
+            items.length ? (
+              <>
+                <ArticleFeed items={items} />
+                <Pagination page={page} totalPages={totalPages} basePath="/search" query={{ q }} />
+              </>
+            ) : (
+              <div className="empty">
+                <h3>No matches for “{q}”</h3>
+                <p>Try a shorter phrase or one of the trending topics below.</p>
+                <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
+                  {tags.slice(0, 8).map((t) => (
+                    <Link key={t.tag} href={`/tag/${tagSlug(t.tag)}`} className="tag">#{t.tag}</Link>
+                  ))}
+                </div>
+              </div>
+            )
+          ) : (
+            <div className="empty">
+              <h3>What are you looking for?</h3>
+              <p>Search by headline, topic or keyword — try “chips”, “AI Act” or “cybersecurity”.</p>
+              <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
+                {tags.slice(0, 10).map((t) => (
+                  <Link key={t.tag} href={`/tag/${tagSlug(t.tag)}`} className="tag">#{t.tag}</Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <aside className="sidebar">
+          <AdSlot slot="sidebar-top" />
+          <div className="sidebar-box">
+            <div className="sidebar-title">Most read</div>
+            <ol className="trending">
+              {popular.map((article, i) => (
+                <li className="trending-item" key={article.id}>
+                  <span className="trending-index">{i + 1}</span>
+                  <div><Link href={`/news/${article.slug}`} className="trending-title">{article.title}</Link></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
