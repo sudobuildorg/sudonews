@@ -46,6 +46,10 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
                   <label className="label" htmlFor="contact_email">Newsroom contact email</label>
                   <input id="contact_email" name="contact_email" type="email" className="input" defaultValue={settings.contact_email} maxLength={120} placeholder="newsroom@yourdomain.com" />
                 </div>
+                <div className="form-row">
+                  <label className="label" htmlFor="website">Company website</label>
+                  <input id="website" name="website" type="url" className="input" defaultValue={settings.website} placeholder="https://sudobuild.org/" />
+                </div>
                 <div className="form-row full">
                   <label className="label" htmlFor="site_description">Site description</label>
                   <textarea id="site_description" name="site_description" className="textarea" style={{ minHeight: 76 }} defaultValue={settings.site_description} maxLength={500} />
@@ -93,8 +97,20 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
                   <input id="twitter" name="twitter" type="url" className="input" defaultValue={settings.twitter} placeholder="https://x.com/yournewsroom" />
                 </div>
                 <div className="form-row">
+                  <label className="label" htmlFor="facebook">Facebook URL</label>
+                  <input id="facebook" name="facebook" type="url" className="input" defaultValue={settings.facebook} placeholder="https://www.facebook.com/…" />
+                </div>
+                <div className="form-row">
+                  <label className="label" htmlFor="youtube">YouTube URL</label>
+                  <input id="youtube" name="youtube" type="url" className="input" defaultValue={settings.youtube} placeholder="https://www.youtube.com/@…" />
+                </div>
+                <div className="form-row">
                   <label className="label" htmlFor="linkedin">LinkedIn URL</label>
                   <input id="linkedin" name="linkedin" type="url" className="input" defaultValue={settings.linkedin} placeholder="https://linkedin.com/company/…" />
+                </div>
+                <div className="form-row">
+                  <label className="label" htmlFor="tiktok">TikTok URL</label>
+                  <input id="tiktok" name="tiktok" type="url" className="input" defaultValue={settings.tiktok} placeholder="https://www.tiktok.com/@…" />
                 </div>
                 <div className="form-row">
                   <label className="label" htmlFor="github">GitHub URL</label>

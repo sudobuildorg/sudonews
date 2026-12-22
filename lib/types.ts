@@ -89,8 +89,12 @@ export interface SiteSettings {
   logo_text: string;
   contact_email: string;
   footer_note: string;
+  website: string;
   twitter: string;
   linkedin: string;
+  facebook: string;
+  youtube: string;
+  tiktok: string;
   github: string;
   analytics_id: string;
   newsletter_prompt: string;

@@ -42,6 +42,15 @@ export const IconLinkedIn = (p: P) => (
 export const IconFacebook = (p: P) => (
   <svg {...base(p)}><path d="M14 8h2V5h-2a4 4 0 0 0-4 4v2H8v3h2v7h3v-7h2.5l.5-3H13V9a1 1 0 0 1 1-1Z" /></svg>
 );
+export const IconBrandX = (p: P) => (
+  <svg {...base(p)}><path d="M4 4h3.6l4.7 6.3L17.6 4H20l-6.3 7.2L20.5 20h-3.6l-5-6.7L5.9 20H3.5l6.7-7.7L4 4Z" /></svg>
+);
+export const IconYouTube = (p: P) => (
+  <svg {...base(p)}><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="m10.5 9.5 4.5 2.5-4.5 2.5Z" /></svg>
+);
+export const IconTikTok = (p: P) => (
+  <svg {...base(p)}><path d="M14 4v9.8a3.4 3.4 0 1 1-3-3.37" /><path d="M14 4c.5 2.3 2 3.8 4.3 4.2" /></svg>
+);
 export const IconLink = (p: P) => (
   <svg {...base(p)}><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" /></svg>
 );

@@ -6,10 +6,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   site_description:
     'Sudonews covers the technology shaping the United States and Europe — AI, cybersecurity, startups, chips, gadgets and the policy behind them.',
   logo_text: 'Sudonews',
-  contact_email: 'sudobuildorg@gmail.com',
+  contact_email: 'contact@sudobuild.org',
   footer_note: '',
-  twitter: '',
-  linkedin: '',
+  website: 'https://sudobuild.org/',
+  twitter: 'https://x.com/sudobuildorg',
+  linkedin: 'https://www.linkedin.com/company/sudobuild/',
+  facebook: 'https://www.facebook.com/sudobuild',
+  youtube: 'https://www.youtube.com/@sudobuildorg',
+  tiktok: 'https://www.tiktok.com/@sudobuildorg',
   github: '',
   analytics_id: '',
   newsletter_prompt: 'The Morning Brief — one sharp tech briefing every weekday morning.',
@@ -30,8 +34,12 @@ export type PublicSettings = Pick<
   | 'logo_text'
   | 'contact_email'
   | 'footer_note'
+  | 'website'
   | 'twitter'
   | 'linkedin'
+  | 'facebook'
+  | 'youtube'
+  | 'tiktok'
   | 'github'
   | 'newsletter_prompt'
   | 'comments_enabled'

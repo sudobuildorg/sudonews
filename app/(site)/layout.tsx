@@ -24,7 +24,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     url: origin,
     description: settings.site_description,
     email: settings.contact_email || undefined,
-    sameAs: [settings.twitter, settings.linkedin, settings.github].filter(Boolean),
+    sameAs: [settings.website, settings.twitter, settings.facebook, settings.youtube, settings.linkedin, settings.tiktok, settings.github].filter(Boolean),
   };
 
   const siteJsonLd = {

@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import CookieSettingsLink from './CookieSettingsLink';
 import { getCategories, getPages, getSettings } from '@/lib/data';
-import { IconGlobe } from './icons';
+import { IconGlobe, IconBrandX, IconFacebook, IconYouTube, IconLinkedIn, IconTikTok } from './icons';
 
 export default async function Footer() {
   const [settings, categories, pages] = await Promise.all([getSettings(), getCategories(), getPages()]);
@@ -20,10 +21,14 @@ export default async function Footer() {
   }
 
   const socials = [
-    settings.twitter && { href: settings.twitter, label: 'X' },
-    settings.linkedin && { href: settings.linkedin, label: 'LinkedIn' },
-    settings.github && { href: settings.github, label: 'GitHub' },
-  ].filter(Boolean) as Array<{ href: string; label: string }>;
+    settings.website && { href: settings.website, label: 'Sudobuild website', icon: <IconGlobe width={15} height={15} /> },
+    settings.twitter && { href: settings.twitter, label: 'X', icon: <IconBrandX width={15} height={15} /> },
+    settings.facebook && { href: settings.facebook, label: 'Facebook', icon: <IconFacebook width={16} height={16} /> },
+    settings.youtube && { href: settings.youtube, label: 'YouTube', icon: <IconYouTube width={17} height={17} /> },
+    settings.linkedin && { href: settings.linkedin, label: 'LinkedIn', icon: <IconLinkedIn width={16} height={16} /> },
+    settings.tiktok && { href: settings.tiktok, label: 'TikTok', icon: <IconTikTok width={16} height={16} /> },
+    settings.github && { href: settings.github, label: 'GitHub', icon: null },
+  ].filter(Boolean) as Array<{ href: string; label: string; icon: ReactNode }>;
 
   return (
     <footer className="site-footer">
@@ -38,8 +43,8 @@ export default async function Footer() {
             {socials.length > 0 && (
               <div className="social">
                 {socials.map((s) => (
-                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
-                    {s.label.slice(0, 2)}
+                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}>
+                    {s.icon || s.label.slice(0, 2)}
                   </a>
                 ))}
               </div>
