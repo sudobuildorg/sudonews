@@ -43,7 +43,9 @@ export async function GET() {
     <link>${xml(absoluteUrl('/'))}</link>
     <atom:link href="${xml(absoluteUrl('/rss.xml'))}" rel="self" type="application/rss+xml" />
     <description>${xml(settings.site_description)}</description>
-    <language>en</language>
+    <language>en-us</language>
+    <copyright>© ${new Date().getUTCFullYear()} ${xml(settings.site_name)}</copyright>
+    <managingEditor>${xml(settings.contact_email || settings.site_name)} (${xml(settings.site_name)})</managingEditor>
     <lastBuildDate>${now}</lastBuildDate>
     <ttl>15</ttl>
 ${entries}

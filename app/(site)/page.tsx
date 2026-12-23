@@ -3,17 +3,24 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 import AdSlot from '@/components/AdSlot';
 import ArticleCard from '@/components/ArticleCard';
+import JsonLd from '@/components/JsonLd';
 import NewsletterForm from '@/components/NewsletterForm';
 import { IconArrowRight } from '@/components/icons';
 import { getArticles, getCategories, getPopular, getSettings, getTags } from '@/lib/data';
-import { tagSlug, timeAgo } from '@/lib/utils';
+import { buildMetadata, collectionPageLd } from '@/lib/seo';
+import { absoluteUrl, tagSlug, timeAgo } from '@/lib/utils';
 
-export const metadata: Metadata = {
-  title: { absolute: 'Sudonews — Tech news for the US & Europe' },
-  description:
-    'Breaking technology news, AI, cybersecurity, startups and policy — reported for readers in the United States and Europe.',
-  alternates: { canonical: '/' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettings();
+  return buildMetadata({
+    settings,
+    title: `${settings.site_name} — Tech news for the US & Europe`,
+    absoluteTitle: true,
+    description:
+      'Breaking technology news, AI, cybersecurity, startups and policy — reported for readers in the United States and Europe.',
+    path: '/',
+  });
+}
 
 export default async function HomePage() {
   const [featuredRes, latestRes, popular, categories, settings, tags] = await Promise.all([
@@ -78,9 +85,17 @@ export default async function HomePage() {
     .filter((a) => !usedIds.has(a.id) && !railIds.has(a.id))
     .slice(0, 6);
 
+  const homeJsonLd = collectionPageLd({
+    url: absoluteUrl('/'),
+    name: `${settings.site_name} — Tech news for the US & Europe`,
+    description: settings.site_description,
+    items: pool.slice(0, 20),
+  });
+
   return (
     <>
       <section className="container">
+        <h1 className="sr-only">{settings.site_name} — Tech news for the US &amp; Europe</h1>
         <div className="hero-grid">
           <ArticleCard article={lead} variant="hero" priority showDek />
           <div className="hero-side">
@@ -217,6 +232,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <JsonLd data={homeJsonLd} />
 
       {tags.length > 0 && (
         <section className="container section">

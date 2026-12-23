@@ -3,6 +3,7 @@ import { Inter, Newsreader } from 'next/font/google';
 import './globals.css';
 import SetupNotice from '@/components/SetupNotice';
 import { getSettings } from '@/lib/data';
+import { DEFAULT_OG_IMAGE, socialHandle } from '@/lib/seo';
 import { isSupabaseConfigured } from '@/lib/supabase/admin';
 import { siteOrigin } from '@/lib/utils';
 
@@ -16,26 +17,36 @@ const newsreader = Newsreader({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
+  const origin = siteOrigin();
+  const brandTitle = `${settings.site_name} — ${settings.site_tagline}`;
+  const handle = socialHandle(settings.twitter);
   return {
-    metadataBase: new URL(siteOrigin()),
+    metadataBase: new URL(origin),
     title: {
-      default: `${settings.site_name} — ${settings.site_tagline}`,
+      default: brandTitle,
       template: `%s · ${settings.site_name}`,
     },
     description: settings.site_description,
     applicationName: settings.site_name,
+    alternates: {
+      types: { 'application/rss+xml': `${origin}/rss.xml` },
+    },
     openGraph: {
       type: 'website',
       siteName: settings.site_name,
-      title: `${settings.site_name} — ${settings.site_tagline}`,
+      title: brandTitle,
       description: settings.site_description,
+      url: `${origin}/`,
       locale: 'en_US',
+      images: [{ ...DEFAULT_OG_IMAGE, url: `${origin}${DEFAULT_OG_IMAGE.url}` }],
     },
-    twitter: { card: 'summary_large_image' },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+    twitter: {
+      card: 'summary_large_image',
+      site: handle,
+      creator: handle,
+      title: brandTitle,
+      description: settings.site_description,
+      images: [`${origin}${DEFAULT_OG_IMAGE.url}`],
     },
     formatDetection: { telephone: false },
   };

@@ -93,7 +93,14 @@ export function compactNumber(n: number): string {
 }
 
 export function tagSlug(tag: string): string {
-  return String(tag || '').trim().toLowerCase().replace(/\s+/g, '-');
+  return (
+    String(tag || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'topic'
+  );
 }
 
 export function parseTags(input: string | string[] | null | undefined): string[] {

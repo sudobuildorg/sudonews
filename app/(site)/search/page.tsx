@@ -4,7 +4,8 @@ import AdSlot from '@/components/AdSlot';
 import ArticleFeed from '@/components/ArticleFeed';
 import Pagination from '@/components/Pagination';
 import SearchBox from '@/components/SearchBox';
-import { getArticles, getPopular, getTags } from '@/lib/data';
+import { getArticles, getPopular, getSettings, getTags } from '@/lib/data';
+import { buildMetadata } from '@/lib/seo';
 import { tagSlug, truncate } from '@/lib/utils';
 
 const PAGE_SIZE = 10;
@@ -15,12 +16,16 @@ interface Props {
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const q = ((await searchParams).q || '').trim();
-  return {
+  const settings = await getSettings();
+  return buildMetadata({
+    settings,
     title: q ? `Search: ${truncate(q, 50)}` : 'Search',
-    description: q ? `Search results for “${q}” on Sudonews.` : 'Search Sudonews for tech news, AI, security, startups and policy.',
-    alternates: { canonical: q ? `/search?q=${encodeURIComponent(q)}` : '/search' },
-    robots: { index: false, follow: true },
-  };
+    description: q
+      ? `Search results for “${q}” on ${settings.site_name}.`
+      : `Search ${settings.site_name} for tech news, AI, security, startups and policy.`,
+    path: q ? `/search?q=${encodeURIComponent(q)}` : '/search',
+    noindex: true,
+  });
 }
 
 export default async function SearchPage({ searchParams }: Props) {

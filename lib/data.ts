@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { adminClient, isSupabaseConfigured } from './supabase/admin';
 import { DEFAULT_SETTINGS } from './settings';
+import { tagSlug } from './utils';
 import type {
   Article, ArticleStatus, Author, Category, Comment, MediaItem, SitePage, SiteSettings, Subscriber,
 } from './types';
@@ -116,7 +117,14 @@ export async function getArticles(query: ArticleQuery = {}): Promise<{ items: Ar
   if (authorId) builder = builder.eq('author_id', authorId);
   if (featured) builder = builder.eq('is_featured', true);
   if (breaking) builder = builder.eq('is_breaking', true);
-  if (tag) builder = builder.contains('tags', [tag.toLowerCase()]);
+  if (tag) {
+    // Tags are stored with their original casing ("AI safety", "OpenAI") while
+    // URLs use slugs ("ai-safety", "openai"). Resolve every stored spelling
+    // that maps to the same slug and match any of them.
+    const info = await resolveTag(tagSlug(tag));
+    const values = info?.values?.length ? info.values : [tag];
+    builder = builder.overlaps('tags', values);
+  }
   if (categorySlug) {
     const category = await getCategoryBySlug(categorySlug);
     if (!category) return { items: [], total: 0 };
@@ -201,26 +209,64 @@ export async function incrementViews(id: string): Promise<void> {
   }
 }
 
-export const getTags = cache(async (limit = 18): Promise<Array<{ tag: string; count: number }>> => {
+export interface TagInfo {
+  /** URL slug, e.g. `ai-safety`. */
+  slug: string;
+  /** Display label as stored in the newsroom CMS, e.g. `AI safety`. */
+  label: string;
+  /** Every stored spelling that normalises to this slug. */
+  values: string[];
+  count: number;
+  /** Most recent update among stories carrying the tag. */
+  latest: string | null;
+}
+
+export const getTagIndex = cache(async (): Promise<TagInfo[]> => {
   if (!isSupabaseConfigured()) return [];
   const { data, error } = await adminClient()
     .from('articles')
-    .select('tags')
+    .select('tags,updated_at,published_at')
     .in('status', ['published', 'scheduled'])
     .lte('published_at', new Date().toISOString())
-    .limit(400);
-  logError('tags', error);
-  const counts = new Map<string, number>();
-  for (const row of rows<{ tags: string[] | null }>(data)) {
-    for (const tag of row.tags || []) {
-      const key = String(tag).toLowerCase();
-      counts.set(key, (counts.get(key) || 0) + 1);
+    .order('published_at', { ascending: false })
+    .limit(2000);
+  logError('tagIndex', error);
+  const map = new Map<string, TagInfo>();
+  for (const row of rows<{ tags: string[] | null; updated_at: string | null; published_at: string | null }>(data)) {
+    const stamp = row.updated_at || row.published_at;
+    const seenOnRow = new Set<string>();
+    for (const raw of row.tags || []) {
+      const value = String(raw).trim();
+      if (!value) continue;
+      const slug = tagSlug(value);
+      if (!slug) continue;
+      let entry = map.get(slug);
+      if (!entry) {
+        entry = { slug, label: value, values: [], count: 0, latest: null };
+        map.set(slug, entry);
+      }
+      if (!entry.values.includes(value)) entry.values.push(value);
+      if (!seenOnRow.has(slug)) {
+        entry.count += 1;
+        seenOnRow.add(slug);
+      }
+      if (stamp && (!entry.latest || new Date(stamp).getTime() > new Date(entry.latest).getTime())) {
+        entry.latest = stamp;
+      }
     }
   }
-  return [...counts.entries()]
-    .map(([tag, count]) => ({ tag, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
+  return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+});
+
+export const resolveTag = cache(async (slug: string): Promise<TagInfo | null> => {
+  const index = await getTagIndex();
+  const needle = tagSlug(slug);
+  return index.find((entry) => entry.slug === needle) || null;
+});
+
+export const getTags = cache(async (limit = 18): Promise<Array<{ tag: string; count: number }>> => {
+  const index = await getTagIndex();
+  return index.slice(0, limit).map((entry) => ({ tag: entry.label, count: entry.count }));
 });
 
 /* ------------------------------------------------------------------ */

@@ -3,9 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AdSlot from '@/components/AdSlot';
 import ArticleFeed from '@/components/ArticleFeed';
+import Breadcrumbs from '@/components/Breadcrumbs';
+import JsonLd from '@/components/JsonLd';
 import Pagination from '@/components/Pagination';
-import { getArticles, getAuthorById, getPopular } from '@/lib/data';
-import { initials, truncate } from '@/lib/utils';
+import PaginationLinks from '@/components/PaginationLinks';
+import { getArticles, getAuthorById, getPopular, getSettings } from '@/lib/data';
+import { breadcrumbLd, buildMetadata, itemListLd, organizationId, websiteId } from '@/lib/seo';
+import { absoluteUrl, initials } from '@/lib/utils';
 
 const PAGE_SIZE = 9;
 
@@ -14,32 +18,80 @@ interface Props {
   searchParams: Promise<{ page?: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const author = await getAuthorById((await params).id);
-  if (!author) return { title: 'Author not found' };
-  return {
-    title: `${author.name} — Author`,
-    description: author.bio || `Stories by ${author.name} on Sudonews.`,
-    alternates: { canonical: `/author/${author.id}` },
-  };
+function readPage(raw?: string): number {
+  return Math.max(1, parseInt(raw || '1', 10) || 1);
+}
+
+function roleFor(role: string): string {
+  return role === 'admin' ? 'Editor' : role === 'editor' ? 'Staff writer' : role;
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const page = readPage((await searchParams).page);
+  const [author, settings] = await Promise.all([getAuthorById(id), getSettings()]);
+  if (!author) return { title: 'Author not found', robots: { index: false, follow: true } };
+  return buildMetadata({
+    settings,
+    title: page > 1 ? `${author.name} — Author — Page ${page}` : `${author.name} — Author`,
+    description: author.bio || `Stories by ${author.name} on ${settings.site_name}.`,
+    path: page > 1 ? `/author/${author.id}?page=${page}` : `/author/${author.id}`,
+    type: 'profile',
+  });
 }
 
 export default async function AuthorPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { page: pageParam } = await searchParams;
-  const author = await getAuthorById(id);
+  const page = readPage((await searchParams).page);
+  const [author, settings] = await Promise.all([getAuthorById(id), getSettings()]);
   if (!author) notFound();
 
-  const page = Math.max(1, parseInt(pageParam || '1', 10) || 1);
   const [{ items, total }, popular] = await Promise.all([
     getArticles({ authorId: author.id, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
     getPopular(5),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const roleLabel = author.role === 'admin' ? 'Editor' : author.role === 'editor' ? 'Staff writer' : author.role;
+  if (page > totalPages && page > 1) notFound();
+
+  const roleLabel = roleFor(author.role);
+  const bio = author.bio || `${author.name} writes about technology for ${settings.site_name}.`;
+  const basePath = `/author/${author.id}`;
+  const baseUrl = absoluteUrl(basePath);
+  const pagePath = page > 1 ? `${basePath}?page=${page}` : basePath;
+  const personId = `${baseUrl}#person`;
+
+  const personLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': personId,
+    name: author.name,
+    url: baseUrl,
+    description: bio,
+    image: author.avatar_url || undefined,
+    jobTitle: roleLabel,
+    worksFor: { '@id': organizationId() },
+  };
+  const profileLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    '@id': `${absoluteUrl(pagePath)}#webpage`,
+    url: absoluteUrl(pagePath),
+    name: `${author.name} — Author`,
+    description: bio,
+    inLanguage: 'en',
+    isPartOf: { '@id': websiteId() },
+    mainEntity: { '@id': personId },
+    hasPart: itemListLd(items, (page - 1) * PAGE_SIZE + 1),
+  };
+  const crumbsLd = breadcrumbLd([
+    { name: 'Home', path: '/' },
+    { name: author.name, path: pagePath },
+  ]);
 
   return (
     <div className="container">
+      <PaginationLinks path={basePath} page={page} totalPages={totalPages} />
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: author.name }]} />
       <header className="page-head">
         <div className="row" style={{ gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="avatar" style={{ width: 72, height: 72, fontSize: 22 }}>
@@ -53,11 +105,12 @@ export default async function AuthorPage({ params, searchParams }: Props) {
           <div>
             <span className="kicker">{roleLabel}</span>
             <h1 style={{ marginTop: 6 }}>{author.name}</h1>
-            <p style={{ marginTop: 6 }}>{author.bio || `${author.name} writes about technology for Sudonews.`}</p>
+            <p style={{ marginTop: 6 }}>{bio}</p>
           </div>
         </div>
         <div className="meta" style={{ marginTop: 14 }}>
           <span>{total} {total === 1 ? 'story' : 'stories'} published</span>
+          {totalPages > 1 && (<><span className="meta-dot" /><span>Page {page} of {totalPages}</span></>)}
         </div>
       </header>
 
@@ -66,7 +119,7 @@ export default async function AuthorPage({ params, searchParams }: Props) {
           {items.length ? (
             <>
               <ArticleFeed items={items} />
-              <Pagination page={page} totalPages={totalPages} basePath={`/author/${author.id}`} />
+              <Pagination page={page} totalPages={totalPages} basePath={basePath} />
             </>
           ) : (
             <div className="empty">
@@ -93,7 +146,7 @@ export default async function AuthorPage({ params, searchParams }: Props) {
           <AdSlot slot="sidebar-sticky" />
         </aside>
       </div>
-      <span hidden>{truncate(author.bio || author.name)}</span>
+      <JsonLd data={[personLd, profileLd, crumbsLd]} />
     </div>
   );
 }

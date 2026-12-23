@@ -6,13 +6,16 @@ import { after } from 'next/server';
 import AdSlot from '@/components/AdSlot';
 import ArticleBody from '@/components/ArticleBody';
 import ArticleCard from '@/components/ArticleCard';
+import Breadcrumbs from '@/components/Breadcrumbs';
 import Comments from '@/components/Comments';
 import { isOptimizable } from '@/components/CoverImage';
+import JsonLd from '@/components/JsonLd';
 import NewsletterForm from '@/components/NewsletterForm';
 import ReadingProgress from '@/components/ReadingProgress';
 import ShareBar from '@/components/ShareBar';
 import { getArticleBySlug, getPopular, getRelated, getSettings, getTags, incrementViews } from '@/lib/data';
-import { absoluteUrl, formatDateTime, initials, readingTime, tagSlug, truncate } from '@/lib/utils';
+import { breadcrumbLd, buildMetadata, coverSeoImage, publisherLd, websiteId } from '@/lib/seo';
+import { absoluteUrl, formatDate, formatDateTime, initials, readingTime, stripHtml, tagSlug, truncate } from '@/lib/utils';
 
 interface PageParams {
   params: Promise<{ slug: string }>;
@@ -21,32 +24,29 @@ interface PageParams {
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
   const { slug } = await params;
   const [article, settings] = await Promise.all([getArticleBySlug(slug), getSettings()]);
-  if (!article || (article.status !== 'published' && article.status !== 'scheduled')) return { title: 'Story not found' };
+  if (!article || (article.status !== 'published' && article.status !== 'scheduled')) {
+    return { title: 'Story not found', robots: { index: false, follow: true } };
+  }
 
   const title = article.seo_title || article.title;
-  const description = article.seo_description || article.dek || truncate(article.content, 160);
-  const url = absoluteUrl(`/news/${article.slug}`);
-  const images = article.cover_image ? [{ url: article.cover_image, alt: article.title }] : undefined;
+  const description = article.seo_description || article.dek || truncate(stripHtml(article.content), 160);
 
-  return {
+  return buildMetadata({
+    settings,
     title,
     description,
-    alternates: { canonical: `/news/${article.slug}` },
-    openGraph: {
-      type: 'article',
-      title,
-      description,
-      url,
-      siteName: settings.site_name,
+    ogTitle: title,
+    path: `/news/${article.slug}`,
+    image: coverSeoImage(article.cover_image, article.title),
+    type: 'article',
+    article: {
       publishedTime: article.published_at || undefined,
-      modifiedTime: article.updated_at,
+      modifiedTime: article.updated_at || article.published_at || undefined,
       authors: article.author ? [article.author.name] : undefined,
       section: article.category?.name,
       tags: article.tags,
-      images,
     },
-    twitter: { card: 'summary_large_image', title, description, images: images?.map((img) => img.url) },
-  };
+  });
 }
 
 export default async function ArticlePage({ params }: PageParams) {
@@ -74,55 +74,67 @@ export default async function ArticlePage({ params }: PageParams) {
   const url = absoluteUrl(`/news/${article.slug}`);
   const minutes = readingTime(article.content);
   const authorName = article.author?.name || 'Sudonews Staff';
+  const publishedAt = article.published_at as string;
+  const modifiedAt = article.updated_at || publishedAt;
+  const wasUpdated =
+    new Date(modifiedAt).getTime() - new Date(publishedAt).getTime() > 60 * 60 * 1000;
+  const wordCount = stripHtml(article.content).split(/\s+/).filter(Boolean).length;
+  const fallbackImage = absoluteUrl('/og-default.png');
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
+    '@id': `${url}#article`,
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    url,
     headline: truncate(article.title, 110),
-    description: article.dek || truncate(article.content, 180),
-    image: article.cover_image ? [article.cover_image] : [`${absoluteUrl('/icon.svg')}`],
-    datePublished: article.published_at,
-    dateModified: article.updated_at,
-    articleSection: article.category?.name,
-    keywords: article.tags.join(', '),
-    wordCount: article.content.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length,
-    author: { '@type': 'Person', name: authorName, url: article.author ? absoluteUrl(`/author/${article.author.id}`) : undefined },
-    publisher: {
-      '@type': 'NewsMediaOrganization',
-      name: settings.site_name,
-      url: absoluteUrl('/'),
-      logo: { '@type': 'ImageObject', url: absoluteUrl('/icon.svg') },
+    description: article.dek || truncate(stripHtml(article.content), 180),
+    image: article.cover_image
+      ? [
+          {
+            '@type': 'ImageObject',
+            url: article.cover_image,
+            width: 1000,
+            height: 563,
+            caption: article.title,
+          },
+        ]
+      : [{ '@type': 'ImageObject', url: fallbackImage, width: 1200, height: 630, caption: article.title }],
+    thumbnailUrl: article.cover_image || fallbackImage,
+    datePublished: publishedAt,
+    dateModified: modifiedAt,
+    articleSection: article.category?.name || 'News',
+    keywords: article.tags.join(', ') || undefined,
+    wordCount,
+    timeRequired: `PT${minutes}M`,
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+    author: {
+      '@type': 'Person',
+      name: authorName,
+      url: article.author ? absoluteUrl(`/author/${article.author.id}`) : undefined,
     },
+    publisher: publisherLd(settings),
+    isPartOf: { '@id': websiteId() },
   };
 
-  const breadcrumbLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
-      ...(article.category
-        ? [{ '@type': 'ListItem', position: 2, name: article.category.name, item: absoluteUrl(`/category/${article.category.slug}`) }]
-        : []),
-      { '@type': 'ListItem', position: article.category ? 3 : 2, name: article.title, item: url },
-    ],
-  };
+  const breadcrumbsLd = breadcrumbLd([
+    { name: 'Home', path: '/' },
+    ...(article.category ? [{ name: article.category.name, path: `/category/${article.category.slug}` }] : []),
+    { name: article.title, path: `/news/${article.slug}` },
+  ]);
 
   return (
     <>
       <ReadingProgress />
       <div className="article-wrap container">
-        <nav className="breadcrumbs" aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-          <span>/</span>
-          {article.category ? (
-            <>
-              <Link href={`/category/${article.category.slug}`}>{article.category.name}</Link>
-              <span>/</span>
-            </>
-          ) : null}
-          <span aria-current="page" style={{ color: 'var(--muted)' }}>{truncate(article.title, 48)}</span>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            ...(article.category ? [{ label: article.category.name, href: `/category/${article.category.slug}` }] : []),
+            { label: truncate(article.title, 48) },
+          ]}
+        />
 
         <div className="article-grid">
           <ShareBar url={url} title={article.title} />
@@ -145,10 +157,18 @@ export default async function ArticlePage({ params }: PageParams) {
                 <span className="avatar">{initials(authorName)}</span>
                 <div>
                   <div className="byline-name">
-                    {article.author ? <Link href={`/author/${article.author.id}`}>{authorName}</Link> : authorName}
+                    {article.author ? <Link href={`/author/${article.author.id}`} rel="author">{authorName}</Link> : authorName}
                   </div>
                   <div className="byline-meta">
-                    <time dateTime={article.published_at}>{formatDateTime(article.published_at)}</time> · {minutes} min read
+                    <time dateTime={publishedAt}>{formatDateTime(publishedAt)}</time> · {minutes} min read
+                    {wasUpdated && (
+                      <>
+                        {' · '}
+                        <span>
+                          Updated <time dateTime={modifiedAt}>{formatDate(modifiedAt)}</time>
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -268,8 +288,7 @@ export default async function ArticlePage({ params }: PageParams) {
         </section>
       )}
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+      <JsonLd data={[jsonLd, breadcrumbsLd]} />
     </>
   );
 }

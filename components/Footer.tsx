@@ -97,6 +97,7 @@ export default async function Footer() {
             <Link href="/privacy-policy">Privacy</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/cookie-policy">Cookies</Link>
+            <a href="/rss.xml">RSS</a>
             <CookieSettingsLink />
           </span>
         </div>

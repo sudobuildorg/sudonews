@@ -1,26 +1,42 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import AdSlot from '@/components/AdSlot';
 import ArticleFeed from '@/components/ArticleFeed';
+import Breadcrumbs from '@/components/Breadcrumbs';
+import JsonLd from '@/components/JsonLd';
 import NewsletterForm from '@/components/NewsletterForm';
 import Pagination from '@/components/Pagination';
+import PaginationLinks from '@/components/PaginationLinks';
 import { getArticles, getPopular, getSettings } from '@/lib/data';
+import { breadcrumbLd, buildMetadata, collectionPageLd } from '@/lib/seo';
+import { absoluteUrl } from '@/lib/utils';
 
 const PAGE_SIZE = 10;
-
-export const metadata: Metadata = {
-  title: 'Latest news',
-  description: 'Every story published on Sudonews, newest first — tech, AI, security, startups and policy from the US and Europe.',
-  alternates: { canonical: '/latest' },
-};
 
 interface Props {
   searchParams: Promise<{ page?: string }>;
 }
 
+function readPage(raw?: string): number {
+  return Math.max(1, parseInt(raw || '1', 10) || 1);
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = readPage((await searchParams).page);
+  const settings = await getSettings();
+  const description =
+    'Every story published on Sudonews, newest first — tech, AI, security, startups and policy from the US and Europe.';
+  return buildMetadata({
+    settings,
+    title: page > 1 ? `Latest news — Page ${page}` : 'Latest news',
+    description,
+    path: page > 1 ? `/latest?page=${page}` : '/latest',
+  });
+}
+
 export default async function LatestPage({ searchParams }: Props) {
-  const { page: pageParam } = await searchParams;
-  const page = Math.max(1, parseInt(pageParam || '1', 10) || 1);
+  const page = readPage((await searchParams).page);
 
   const [{ items, total }, popular, settings] = await Promise.all([
     getArticles({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
@@ -28,9 +44,27 @@ export default async function LatestPage({ searchParams }: Props) {
     getSettings(),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > totalPages && page > 1) notFound();
+
+  const description =
+    'Every story published on Sudonews, newest first — tech, AI, security, startups and policy from the US and Europe.';
+  const pagePath = page > 1 ? `/latest?page=${page}` : '/latest';
+  const listLd = collectionPageLd({
+    url: absoluteUrl(pagePath),
+    name: page > 1 ? `Latest news — Page ${page}` : 'Latest news',
+    description,
+    items,
+    startPosition: (page - 1) * PAGE_SIZE + 1,
+  });
+  const crumbsLd = breadcrumbLd([
+    { name: 'Home', path: '/' },
+    { name: 'Latest news', path: pagePath },
+  ]);
 
   return (
     <div className="container">
+      <PaginationLinks path="/latest" page={page} totalPages={totalPages} />
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Latest news' }]} />
       <header className="page-head">
         <span className="kicker">Archive</span>
         <h1 style={{ marginTop: 10 }}>Latest news</h1>
@@ -75,6 +109,7 @@ export default async function LatestPage({ searchParams }: Props) {
           <AdSlot slot="sidebar-sticky" />
         </aside>
       </div>
+      <JsonLd data={[listLd, crumbsLd]} />
     </div>
   );
 }

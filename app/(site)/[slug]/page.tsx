@@ -2,23 +2,27 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AdSlot from '@/components/AdSlot';
-import { getPageBySlug } from '@/lib/data';
-import { formatDate, stripHtml, truncate } from '@/lib/utils';
+import Breadcrumbs from '@/components/Breadcrumbs';
+import JsonLd from '@/components/JsonLd';
+import { getPageBySlug, getSettings } from '@/lib/data';
+import { breadcrumbLd, buildMetadata, organizationId, websiteId } from '@/lib/seo';
+import { absoluteUrl, formatDate, stripHtml, truncate } from '@/lib/utils';
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const page = await getPageBySlug((await params).slug);
-  if (!page) return { title: 'Page not found' };
+  const slug = (await params).slug;
+  const [page, settings] = await Promise.all([getPageBySlug(slug), getSettings()]);
+  if (!page) return { title: 'Page not found', robots: { index: false, follow: true } };
   const description = truncate(stripHtml(page.content), 160);
-  return {
+  return buildMetadata({
+    settings,
     title: page.title,
     description,
-    alternates: { canonical: `/${page.slug}` },
-    openGraph: { title: page.title, description, type: 'website' },
-  };
+    path: `/${page.slug}`,
+  });
 }
 
 export default async function StaticPage({ params }: Props) {
@@ -26,13 +30,28 @@ export default async function StaticPage({ params }: Props) {
   const page = await getPageBySlug(slug);
   if (!page) notFound();
 
+  const description = truncate(stripHtml(page.content), 160);
+  const url = absoluteUrl(`/${page.slug}`);
+  const webpageLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: page.title,
+    description,
+    inLanguage: 'en',
+    dateModified: page.updated_at || undefined,
+    isPartOf: { '@id': websiteId() },
+    publisher: { '@id': organizationId() },
+  };
+  const crumbsLd = breadcrumbLd([
+    { name: 'Home', path: '/' },
+    { name: page.title, path: `/${page.slug}` },
+  ]);
+
   return (
     <div className="article-wrap container">
-      <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <Link href="/">Home</Link>
-        <span>/</span>
-        <span aria-current="page" style={{ color: 'var(--muted)' }}>{page.title}</span>
-      </nav>
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: page.title }]} />
 
       <div className="article-grid article-grid--2">
         <article className="article-main">
@@ -65,6 +84,7 @@ export default async function StaticPage({ params }: Props) {
           <AdSlot slot="sidebar-sticky" />
         </aside>
       </div>
+      <JsonLd data={[webpageLd, crumbsLd]} />
     </div>
   );
 }

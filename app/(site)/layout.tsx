@@ -4,9 +4,10 @@ import Ticker from '@/components/Ticker';
 import AdSlot from '@/components/AdSlot';
 import AdsScripts from '@/components/AdsScripts';
 import ConsentBanner from '@/components/ConsentBanner';
+import JsonLd from '@/components/JsonLd';
 import { getSettings } from '@/lib/data';
+import { organizationLd, websiteLd } from '@/lib/seo';
 import { getAdContext } from '@/lib/site';
-import { siteOrigin } from '@/lib/utils';
 
 function consentInit(personalized: boolean, region: string, allowed: boolean, testMode: boolean, client: string): string {
   const state = personalized ? 'granted' : 'denied';
@@ -15,29 +16,8 @@ function consentInit(personalized: boolean, region: string, allowed: boolean, te
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [settings, adCtx] = await Promise.all([getSettings(), getAdContext()]);
-  const origin = siteOrigin();
-
-  const orgJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'NewsMediaOrganization',
-    name: settings.site_name,
-    url: origin,
-    description: settings.site_description,
-    email: settings.contact_email || undefined,
-    sameAs: [settings.website, settings.twitter, settings.facebook, settings.youtube, settings.linkedin, settings.tiktok, settings.github].filter(Boolean),
-  };
-
-  const siteJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: settings.site_name,
-    url: origin,
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${origin}/search?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
-  };
+  const orgJsonLd = organizationLd(settings);
+  const siteJsonLd = websiteLd(settings);
 
   return (
     <>
@@ -79,8 +59,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           />
         </>
       )}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
+      <JsonLd data={[orgJsonLd, siteJsonLd]} />
     </>
   );
 }
