@@ -22,11 +22,16 @@ function readPage(raw?: string): number {
   return Math.max(1, parseInt(raw || '1', 10) || 1);
 }
 
+function archiveDescription(page: number): string {
+  return page > 1
+    ? `Page ${page} of the Sudonews archive: the latest technology, AI, security, startup and policy stories from the US and Europe, newest first.`
+    : 'Every story published on Sudonews, newest first — tech, AI, security, startups and policy from the US and Europe.';
+}
+
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const page = readPage((await searchParams).page);
   const settings = await getSettings();
-  const description =
-    'Every story published on Sudonews, newest first — tech, AI, security, startups and policy from the US and Europe.';
+  const description = archiveDescription(page);
   return buildMetadata({
     settings,
     title: page > 1 ? `Latest tech news & analysis — Page ${page}` : 'Latest tech news & analysis',
@@ -46,8 +51,7 @@ export default async function LatestPage({ searchParams }: Props) {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (page > totalPages && page > 1) notFound();
 
-  const description =
-    'Every story published on Sudonews, newest first — tech, AI, security, startups and policy from the US and Europe.';
+  const description = archiveDescription(page);
   const pagePath = page > 1 ? `/latest?page=${page}` : '/latest';
   const listLd = collectionPageLd({
     url: absoluteUrl(pagePath),
@@ -67,7 +71,7 @@ export default async function LatestPage({ searchParams }: Props) {
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Latest news' }]} />
       <header className="page-head">
         <span className="kicker">Archive</span>
-        <h1 style={{ marginTop: 10 }}>Latest news</h1>
+        <h1 style={{ marginTop: 10 }}>Latest news{page > 1 ? ` — Page ${page}` : ''}</h1>
         <p>Everything we’ve published, newest first. {total.toLocaleString('en-US')} stories and counting.</p>
       </header>
 
