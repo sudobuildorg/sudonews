@@ -9,7 +9,7 @@ export default function ArticleFeed({ items }: { items: Article[] }) {
     <div className="feed">
       {items.map((article, index) => (
         <Fragment key={article.id}>
-          <ArticleListItem article={article} />
+          <ArticleListItem article={article} priority={index === 0} />
           {(index + 1) % 6 === 0 && index !== items.length - 1 && <AdSlot slot="feed-inline" />}
         </Fragment>
       ))}

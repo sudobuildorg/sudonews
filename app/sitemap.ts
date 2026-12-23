@@ -70,6 +70,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
   for (const author of authors) {
+    // Author pages with no published stories return 404; keep them out of the sitemap.
+    if (!lastByAuthor.has(author.id)) continue;
     entries.push({
       url: absoluteUrl(`/author/${author.id}`),
       lastModified: lastByAuthor.get(author.id),

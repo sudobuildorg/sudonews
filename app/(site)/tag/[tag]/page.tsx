@@ -42,7 +42,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
   return buildMetadata({
     settings,
-    title: page > 1 ? `${info.label} news & analysis — Page ${page}` : `${info.label} news & analysis`,
+    title: page > 1 ? `Latest ${info.label} news & analysis — Page ${page}` : `Latest ${info.label} news & analysis`,
     description,
     path,
   });
@@ -84,7 +84,7 @@ export default async function TagPage({ params, searchParams }: Props) {
       <header className="page-head">
         <span className="kicker">Topic</span>
         <h1 style={{ marginTop: 10 }}>#{info.label}</h1>
-        <p>Every story on {settings.site_name} tagged “{info.label}”, newest first.</p>
+        <p>The latest {info.label} news and analysis from {settings.site_name} — every story tagged “{info.label}”, newest first.</p>
         <div className="meta" style={{ marginTop: 12 }}>
           <span>{total} {total === 1 ? 'story' : 'stories'}</span>
           {totalPages > 1 && (<><span className="meta-dot" /><span>Page {page} of {totalPages}</span></>)}

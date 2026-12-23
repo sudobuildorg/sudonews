@@ -29,7 +29,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     category.description || `The latest ${category.name} news and analysis from ${settings.site_name}.`;
   return buildMetadata({
     settings,
-    title: `${category.name} news & analysis`,
+    title: page > 1 ? `${category.name} news & analysis — Page ${page}` : `${category.name} news & analysis`,
     description,
     path: page > 1 ? `/category/${category.slug}?page=${page}` : `/category/${category.slug}`,
   });

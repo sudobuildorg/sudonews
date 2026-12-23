@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const settings = await getSettings();
   return buildMetadata({
     settings,
-    title: q ? `Search: ${truncate(q, 50)}` : 'Search',
+    title: q ? `Search results for “${truncate(q, 44)}”` : 'Search Sudonews — tech news & analysis',
     description: q
       ? `Search results for “${q}” on ${settings.site_name}.`
       : `Search ${settings.site_name} for tech news, AI, security, startups and policy.`,

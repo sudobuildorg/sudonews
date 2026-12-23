@@ -117,7 +117,10 @@ export function buildMetadata(options: BuildMetadataOptions): Metadata {
     description,
     alternates: {
       canonical,
-      types: { 'application/rss+xml': absoluteUrl('/rss.xml') },
+      types: {
+        'application/rss+xml': absoluteUrl('/rss.xml'),
+        'text/plain': absoluteUrl('/llms.txt'),
+      },
     },
     openGraph: {
       type: options.type || 'website',

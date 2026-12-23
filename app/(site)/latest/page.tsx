@@ -29,7 +29,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     'Every story published on Sudonews, newest first — tech, AI, security, startups and policy from the US and Europe.';
   return buildMetadata({
     settings,
-    title: page > 1 ? `Latest news — Page ${page}` : 'Latest news',
+    title: page > 1 ? `Latest tech news & analysis — Page ${page}` : 'Latest tech news & analysis',
     description,
     path: page > 1 ? `/latest?page=${page}` : '/latest',
   });

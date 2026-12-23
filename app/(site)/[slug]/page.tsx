@@ -17,9 +17,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [page, settings] = await Promise.all([getPageBySlug(slug), getSettings()]);
   if (!page) return { title: 'Page not found', robots: { index: false, follow: true } };
   const description = truncate(stripHtml(page.content), 160);
+  // Keep static-page titles descriptive enough for search snippets.
+  const branded = `${page.title} · ${settings.site_name}`;
+  const needsLongerTitle = branded.length < 30;
   return buildMetadata({
     settings,
-    title: page.title,
+    title: needsLongerTitle ? `${page.title} — tech news, analysis & opinion` : page.title,
+    absoluteTitle: needsLongerTitle,
     description,
     path: `/${page.slug}`,
   });

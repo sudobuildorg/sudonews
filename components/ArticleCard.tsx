@@ -75,7 +75,7 @@ export default function ArticleCard({ article, variant = 'standard', priority = 
     return (
       <article className="card card--overlay">
         <Link href={href} className="card-media" aria-label={title} tabIndex={-1}>
-          <CoverImage src={article.cover_image} alt={alt} seed={title} sizes="(max-width: 900px) 100vw, 38vw" />
+          <CoverImage src={article.cover_image} alt={alt} seed={title} priority={priority} sizes="(max-width: 900px) 100vw, 38vw" />
         </Link>
         <div className="card-body">
           <Kicker article={article} light />
@@ -139,12 +139,12 @@ export default function ArticleCard({ article, variant = 'standard', priority = 
   );
 }
 
-export function ArticleListItem({ article }: { article: Article }) {
+export function ArticleListItem({ article, priority = false }: { article: Article; priority?: boolean }) {
   const href = articleHref(article);
   return (
     <article className="list-item">
       <Link href={href} className="card-media" aria-label={article.title} tabIndex={-1}>
-        <CoverImage src={article.cover_image} alt={article.title} seed={article.title} sizes="(max-width: 700px) 100vw, 220px" />
+        <CoverImage src={article.cover_image} alt={article.title} seed={article.title} priority={priority} sizes="(max-width: 700px) 100vw, 220px" />
       </Link>
       <div>
         <div className="row" style={{ marginBottom: 8 }}>

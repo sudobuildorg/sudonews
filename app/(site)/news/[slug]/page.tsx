@@ -30,10 +30,15 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
 
   const title = article.seo_title || article.title;
   const description = article.seo_description || article.dek || truncate(stripHtml(article.content), 160);
+  // News headlines are editorial; only append the brand when the result still
+  // fits search-snippet length. Longer titles are emitted as-is.
+  const withBrand = `${title} · ${settings.site_name || 'Sudonews'}`;
+  const absoluteTitle = withBrand.length > 60;
 
   return buildMetadata({
     settings,
     title,
+    absoluteTitle,
     description,
     ogTitle: title,
     path: `/news/${article.slug}`,
@@ -213,7 +218,7 @@ export default async function ArticlePage({ params }: PageParams) {
             <div className="author-box">
               <span className="avatar">{initials(authorName)}</span>
               <div>
-                <h4>{authorName}</h4>
+                <h3>{authorName}</h3>
                 <p>{article.author?.bio || `Reporter at ${settings.site_name}, covering technology across the United States and Europe.`}</p>
                 {article.author && (
                   <Link href={`/author/${article.author.id}`} className="small" style={{ color: 'var(--brand)' }}>

@@ -29,8 +29,12 @@ function roleFor(role: string): string {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
   const page = readPage((await searchParams).page);
-  const [author, settings] = await Promise.all([getAuthorById(id), getSettings()]);
-  if (!author) return { title: 'Author not found', robots: { index: false, follow: true } };
+  const [author, settings, { total }] = await Promise.all([
+    getAuthorById(id),
+    getSettings(),
+    getArticles({ authorId: id, limit: 1 }),
+  ]);
+  if (!author || total === 0) return { title: 'Author not found', robots: { index: false, follow: true } };
   return buildMetadata({
     settings,
     title: page > 1 ? `${author.name} — Author — Page ${page}` : `${author.name} — Author`,
@@ -50,6 +54,7 @@ export default async function AuthorPage({ params, searchParams }: Props) {
     getArticles({ authorId: author.id, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
     getPopular(5),
   ]);
+  if (total === 0) notFound();
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (page > totalPages && page > 1) notFound();
 
